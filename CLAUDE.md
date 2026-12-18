@@ -37,6 +37,8 @@ or in Claude Code cloud sessions (the Claude app), so instructions here must wor
 - Zoomi links are zoomi.ai, not zoomiinc.com.
 - Book data lives in `src/data/` (library, pages, author-countries, languages, book-settings, finished). Antarctica
   isn't a world-map region, so `aq` can't be a setting.
+- Books in progress live in `src/data/reading.json` (newest started first); `book:add` removes a book from it when he
+  finishes it. The home page shows the newest one as "Reading now" above the newest finished book.
 - Book finished dates live in `src/data/finished.json`, from 21 November 2026 on; older books have none.
 - No `base` is configured, so the github.io project URL has broken root-absolute paths. Intentional.
 - Known nits, deferred: duplicate region ids across the two inlined SVG maps; no lint or format tooling. The

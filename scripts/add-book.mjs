@@ -18,6 +18,7 @@ import { parseArgs } from 'node:util';
 import { serializeLibrary, sortByKey } from './fetch-library.mjs';
 import { pageCountOf, serializePages } from './fetch-pages.mjs';
 import { parseBooks } from '../src/lib/books.js';
+import { serializeReading, stopReading } from './reading.mjs';
 
 const BOOKS_MD = new URL('../src/content/books.md', import.meta.url);
 const LIBRARY_JSON = new URL('../src/data/library.json', import.meta.url);
@@ -26,6 +27,7 @@ const LANGUAGES_JSON = new URL('../src/data/languages.json', import.meta.url);
 const PAGES_JSON = new URL('../src/data/pages.json', import.meta.url);
 const SETTINGS_JSON = new URL('../src/data/book-settings.json', import.meta.url);
 const FINISHED_JSON = new URL('../src/data/finished.json', import.meta.url);
+const READING_JSON = new URL('../src/data/reading.json', import.meta.url);
 
 // A real calendar date written YYYY-MM-DD.
 const isIsoDate = (s) => {
@@ -163,13 +165,20 @@ export function applyProposal(state, proposal, { force = false, today = null } =
   const date = proposal.finished ?? today;
   if (date != null && proposal.key != null) setValue(finished, proposal.key, date, 'finished.json', ctx);
 
+  // A finished book leaves the currently-reading list.
+  let reading = state.reading;
+  if (reading && proposal.key != null) {
+    reading = stopReading(reading, proposal.key);
+    if (reading.length !== state.reading.length) summary.push(`reading.json: "${proposal.key}" removed (finished)`);
+  }
+
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const changed = ['booksMd', ...Object.entries({ library, countries, languages, settings, pages, finished })
+  const changed = ['booksMd', ...Object.entries({ library, countries, languages, settings, pages, finished, reading })
     .filter(([name, data]) => !same(data, state[name])).map(([name]) => name)];
 
   return {
     booksMd, library: sortByKey(library), pages: sortByKey(pages), countries: sortedSections(countries, byLocale), languages: sortedSections(languages, byCodeUnit),
-    settings: Object.fromEntries(Object.entries(settings).sort(([a], [b]) => byLocale(a, b))), finished: sortByKey(finished), summary, skipped, changed,
+    settings: Object.fromEntries(Object.entries(settings).sort(([a], [b]) => byLocale(a, b))), finished: sortByKey(finished), reading, summary, skipped, changed,
   };
 }
 
@@ -215,6 +224,7 @@ function main() {
       pages: JSON.parse(read(PAGES_JSON)),
       settings: JSON.parse(read(SETTINGS_JSON)),
       finished: JSON.parse(read(FINISHED_JSON)),
+      reading: JSON.parse(read(READING_JSON)),
     }, proposal, { force: values.force, today: new Date().toLocaleDateString('en-CA') });
   } catch (err) {
     console.error(`add-book: ${err.message}; nothing was changed`);
@@ -228,6 +238,7 @@ function main() {
     pages: [PAGES_JSON, (r) => serializePages(r.pages)],
     settings: [SETTINGS_JSON, (r) => serializeSettings(r.settings)],
     finished: [FINISHED_JSON, (r) => serializeFinished(r.finished)],
+    reading: [READING_JSON, (r) => serializeReading(r.reading)],
   };
   for (const name of result.changed) {
     const [url, render] = outputs[name];

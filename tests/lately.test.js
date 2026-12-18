@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recentFirst, longDate, newestBooks } from '../src/lib/lately.js';
+import { recentFirst, longDate, newestBooks, latelyBooks } from '../src/lib/lately.js';
 
 describe('newestBooks', () => {
   const md = `Intro.
@@ -52,5 +52,16 @@ describe('recentFirst', () => {
 describe('longDate', () => {
   it('formats an ISO date the way the sheets write dates', () => {
     expect(longDate('2026-11-05')).toBe('5 November 2026');
+  });
+});
+
+describe('latelyBooks', () => {
+  const done = [{ line: '*A* by X' }, { line: '*B* by Y' }];
+  it('shows the newest-started current book, then the newest finished', () => {
+    const reading = [{ line: '*Now* by Z' }, { line: '*Also* by W' }];
+    expect(latelyBooks(reading, done)).toEqual([{ line: '*Now* by Z', current: true }, { line: '*A* by X' }]);
+  });
+  it('shows the two newest finished when nothing is in progress', () => {
+    expect(latelyBooks([], done)).toEqual(done);
   });
 });

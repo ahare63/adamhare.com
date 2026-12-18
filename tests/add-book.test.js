@@ -305,3 +305,19 @@ describe('applyProposal finished dates', () => {
     expect(() => applyProposal(state(), proposal({ finished: 'Nov 20' }), { today: '2026-11-23' })).toThrow(/finished/);
   });
 });
+
+describe('applyProposal and the reading list', () => {
+  const leopard = { key: 'the leopard|giuseppe tomasi di lampedusa', line: '*The Leopard* by Giuseppe Tomasi di Lampedusa', started: '2026-12-01', cover: null, blurb: null };
+  const other = { key: 'other|a', line: '*Other* by A', started: '2026-11-01', cover: null, blurb: null };
+
+  it('takes a finished book off reading.json and keeps the rest', () => {
+    const r = applyProposal({ ...state(), reading: [leopard, other] }, proposal());
+    expect(r.reading).toEqual([other]);
+    expect(r.changed).toContain('reading');
+  });
+
+  it('leaves reading.json alone when the book was not on it', () => {
+    const r = applyProposal({ ...state(), reading: [other] }, proposal());
+    expect(r.changed).not.toContain('reading');
+  });
+});

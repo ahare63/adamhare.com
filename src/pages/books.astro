@@ -6,6 +6,7 @@ import library from '../data/library.json';
 import * as booksMd from '../content/books.md';
 import languages from '../data/languages.json';
 import pagesData from '../data/pages.json';
+import readingData from '../data/reading.json';
 import { parseBooks, coverKey } from '../lib/books.js';
 import { originalLanguage } from '../lib/languages.js';
 import { pagesOf, pageStats, roundedPages } from '../lib/pages.js';
@@ -83,10 +84,34 @@ const surname = (a) => (a || '').split(/,| and /)[0].trim().split(' ').pop().toL
 const listIndex = (fav) => books.findIndex((b) => mainTitle(b.title) === mainTitle(fav.title)
   && [b.author, b.translator].some((name) => name && surname(name) === surname(fav.author)));
 
+// Books in progress (reading.json, newest started first), shown above the favorites.
+const reading = readingData.map((r) => {
+  const [b] = parseBooks(`## 2000\n- ${r.line}\n`);
+  return { ...b, cover: r.cover ?? coverUrl(b), blurb: r.blurb ?? library[coverKey(b)]?.blurb ?? null };
+});
+
 const json = JSON.stringify(books).replace(/</g, '\\u003c');
 ---
 <Base wide title="Books" description="What Adam Hare reads: favorites and a yearly reading log." banner="/images/banners/books.jpg" bannerTitle="Books">
   <div class="prose" set:html={introHtml} />
+
+  {reading.length > 0 && (
+    <>
+      <h2>Currently Reading</h2>
+      <ul class="favorites reading">
+        {reading.map((b) => (
+          <li>
+            <button type="button" class="fav-open" data-title={b.title} data-author={b.author} data-cover={b.cover} data-blurb={b.blurb}>
+              {b.cover && <img src={b.cover} alt="" loading="lazy" />}
+              <span class="meta">
+                <em>{b.title}</em>{b.author && <> by {b.author}</>}{b.translator && <>, trans. {b.translator}</>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
 
   <h2>Some of My Favorites</h2>
   {groups.map(([cat, label]) => {
@@ -285,7 +310,10 @@ const json = JSON.stringify(books).replace(/</g, '\\u003c');
       grid-template-columns: repeat(3, calc((100% - 6rem) / 6));
       justify-content: space-between;
     }
+    /* Books in progress: covers the size of a row of six, from the left, however many there are. */
+    .favorites.reading { grid-template-columns: repeat(auto-fill, calc((100% - 6rem) / 6)); }
     @media (max-width: 700px) {
+      .favorites.reading { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .favorites[data-n="6"], .favorites[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 420px) {

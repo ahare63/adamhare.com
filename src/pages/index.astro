@@ -5,21 +5,22 @@ import essays from '../data/essays.json';
 import concerts from '../data/concerts.json';
 import movies from '../data/movies.json';
 import liveEvents from '../data/live-events.json';
-import { recentFirst, longDate, newestBooks } from '../lib/lately.js';
+import { recentFirst, longDate, newestBooks, latelyBooks } from '../lib/lately.js';
 import finished from '../data/finished.json';
+import reading from '../data/reading.json';
 
 // "Lately" is derived at build time from data that is already kept current:
-// the newest bullet in books.md, the Substack snapshot, the concert list, the Letterboxd
+// the book he is reading now (reading.json), the newest bullet in books.md, the Substack snapshot, the concert list, the Letterboxd
 // diary and the Live Events tab.
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const italics = (t) => esc(t).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 // The bullet's italic title goes on the main line; what follows it (author, translator,
 // editor, note) goes on the small line with the date.
-const latestBooks = newestBooks(booksMd.rawContent(), finished).map((b) => {
+const latestBooks = latelyBooks(reading, newestBooks(booksMd.rawContent(), finished)).map((b) => {
   const m = b.line.match(/^\*((?:\\.|[^*\\])+)\*(.*)$/);
   const title = m ? `<em>${esc(m[1].replace(/\\(.)/g, '$1'))}</em>` : italics(b.line);
   const byline = m ? m[2].replace(/^\s*(by\s+|,\s*)/, '').trim() : '';
-  const when = b.finished ? longDate(b.finished) : `Book ${b.number} of ${b.year}`;
+  const when = b.current ? 'Reading now' : b.finished ? longDate(b.finished) : `Book ${b.number} of ${b.year}`;
   return { ...b, title, detail: byline ? `${italics(byline)} · ${when}` : when };
 });
 const latestBook = latestBooks[0] ?? null;
