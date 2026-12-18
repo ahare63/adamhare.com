@@ -6,16 +6,17 @@ description: Add a book the owner just read to adamhare.com (books.md bullet, Li
 # Add a book to adamhare.com
 
 Work from the repo root. The site is Astro; the Books page reads `src/content/books.md` and the data files in
-`src/data/`. Never write anything before the user confirms (step 4).
+`src/data/`. Never write anything before the user confirms (step 4). This runs on the laptop or in a cloud session
+from the Claude app. `<tmp>` below is the session scratchpad, or a `mktemp -d` directory where there is none.
 
-0. **Sync**: `git pull --ff-only` on `main`.
+0. **Sync**: `git switch main && git pull --ff-only` (a cloud session may start on another branch).
 1. **Get the details** from the user's message: title, author, and optionally a translator (`--translator`)
    and a note such as "re-read" (`--note`). The book should already be on his LibraryThing (user `ahare63`).
    He often gives only a short title ("I finished Monkey King"). Then run the lookup with just
    `--title "<what he said>"` first and take the full title and author from `librarything.nearest`.
    LibraryThing does not reliably record translators: if the book is translated and more than one translation
    is plausible, ask which one rather than guessing.
-2. **Look it up**: `npm run -s book:lookup -- --title "…" --author "…" [--translator "…"] [--note "…"] --out <scratchpad>/draft.json`.
+2. **Look it up**: `npm run -s book:lookup -- --title "…" --author "…" [--translator "…"] [--note "…"] --out <tmp>/draft.json`.
    It prints the proposal JSON to stdout and writes `draft.json`, already in the shape `book:add` applies; the
    site's files are not touched. Read the printed proposal:
    - `librarything.found` false: show `nearest` and ask whether to proceed without a LibraryThing cover or to
@@ -34,8 +35,8 @@ Work from the repo root. The site is Astro; the Books page reads `src/content/bo
      `src/data/languages.json` (e.g. "Italian", "Ancient Greek"). If unsure, say so; do not guess.
      When `known` is already set it comes from `languages.json` or from LibraryThing's original-language
      code, which `draft.json` carries as `library.lang`; pass `--language` only if he corrects it.
-4. **Show the cover, then ask for confirmation.** Download `librarything.cover` into the session scratchpad
-   (`curl -sL -o <scratchpad>/cover.jpg "<url>"`), display it with the Read tool, and give the URL. Then
+4. **Show the cover, then ask for confirmation.** Download `librarything.cover` into `<tmp>`
+   (`curl -sL -o <tmp>/cover.jpg "<url>"`), look at it with the Read tool, and give the URL so he can open it. Then
    give ONE summary: the exact `bulletLine`, year, LibraryThing title and ISBN, cover, blurb, page count
    (`pages`; if `approx` is true say it is a typical length across editions, not his edition), country,
    setting, language, and anything not found. Ask him to confirm or correct (use AskUserQuestion if available). He may
@@ -47,14 +48,16 @@ Work from the repo root. The site is Astro; the Books page reads `src/content/bo
    `--finished YYYY-MM-DD` only when he says he finished it on another day, since the home page shows that date
    and it defaults to today):
    ```sh
-   npm run book:add -- <scratchpad>/draft.json --countries cn --settings cn,in --language Chinese --pages 339 \
+   npm run book:add -- <tmp>/draft.json --countries cn --settings cn,in --language Chinese --pages 339 \
      && npm run build && npx vitest run
    ```
    `book:add` rewrites only the files whose data changed. If anything fails, stop and report; do not commit.
    (`--force` overwrites existing different data; use it only if he asks.) Then
-   `git add -A src/content/books.md src/data`, commit as `Books: add <Title>` with the repo's existing git
-   identity (never change git config), and push to `main`: his confirmation in step 4 is the approval to
-   publish content additions. Never force-push.
+   `git add -A src/content/books.md src/data`, commit as `Books: add <Title>` with
+   `git -c user.name="Adam Hare" -c user.email=25418796+ahare63@users.noreply.github.com commit -m "..."`
+   (never change git config), and push to `main`: his confirmation in step 4 is the approval to publish content
+   additions. Never force-push. If the push to `main` is rejected, push the commit to the branch the session is on and
+   give him `https://github.com/ahare63/adamhare.com/compare/main...<branch>?expand=1` to open and merge.
 6. **Report**: the book is added; the site redeploys in a couple of minutes at https://www.adamhare.com/books.
 
 ## Fixing things later
