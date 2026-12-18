@@ -45,6 +45,21 @@ Personal site, built with [Astro](https://astro.build) and deployed to GitHub Pa
 - **Travel maps**: edit the "Travel-Public" Google Sheet (Countries / States tabs). The live page re-fetches
   the sheet on every visit, so changes show up immediately; the build also snapshots it
 
+## From the Claude app
+
+The `add-book` and `publish-site` skills also run in Claude Code cloud sessions (Code tab in the Claude app, this
+repo, branch `main`), so the laptop can stay closed. One-time setup in the cloud environment's settings: network
+access **Limited** with package managers allowed, plus these allowed domains:
+
+```
+*.librarything.com
+openlibrary.org
+*.openlibrary.org
+ecx.images-amazon.com
+```
+
+`.claude/settings.json` installs dependencies (`npm ci`) when a cloud session starts.
+
 ## Commands
 
 ```sh
