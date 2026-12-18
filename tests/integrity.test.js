@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { recentFirst, newestBooks, longDate } from '../src/lib/lately.js';
+import { recentFirst, newestBooks, longDate, latelyBooks } from '../src/lib/lately.js';
 
 const DIST = new URL('../dist', import.meta.url).pathname;
 
@@ -208,7 +208,8 @@ describe('built site integrity', () => {
     const island = JSON.parse(html.match(/<script type="application\/json" id="books-data">([\s\S]*?)<\/script>/)[1]);
     const { favorites, longTerm } = JSON.parse(readFileSync(new URL('../src/data/books.json', import.meta.url), 'utf-8'));
     const buttons = [...html.matchAll(/<button[^>]*class="fav-open"[^>]*>/g)].map((m) => m[0]);
-    expect(buttons.length).toBe(favorites.length + longTerm.length);
+    const reading = JSON.parse(readFileSync(new URL('../src/data/reading.json', import.meta.url), 'utf-8'));
+    expect(buttons.length).toBe(favorites.length + longTerm.length + reading.length);
     const withBlurb = [...favorites, ...longTerm].find((f) => f.blurb);
     expect(html, 'a favorite\'s own description is on its button').toContain(withBlurb.blurb.slice(0, 40).replace(/&/g, '&amp;'));
     const linked = buttons.map((b) => b.match(/data-i="(\d+)"/)).filter(Boolean).map((m) => island[Number(m[1])].title);
@@ -259,17 +260,18 @@ describe('built site integrity', () => {
     expect(html, `newest book "${title}"`).toContain(title.replace(/&/g, '&amp;'));
   });
 
-  it('home page Read shows the two newest books: title, then author and date on the small line', () => {
+  it('home page Read shows the book in progress, if any, then the newest finished: title, then author and date', () => {
     const html = readFileSync(join(DIST, 'index.html'), 'utf-8');
     const books = readFileSync(new URL('../src/content/books.md', import.meta.url), 'utf-8');
     const finished = JSON.parse(readFileSync(new URL('../src/data/finished.json', import.meta.url), 'utf-8'));
-    const newest = newestBooks(books, finished);
-    expect(newest).toHaveLength(2);
+    const reading = JSON.parse(readFileSync(new URL('../src/data/reading.json', import.meta.url), 'utf-8'));
+    const shown = latelyBooks(reading, newestBooks(books, finished));
+    expect(shown).toHaveLength(2);
     const decoded = html.replace(/&amp;/g, '&').replace(/&#39;/g, "'");
-    for (const b of newest) {
+    for (const b of shown) {
       const [, title, rest] = b.line.match(/^\*([^*]+)\*(.*)$/);
       const author = rest.replace(/^ by /, '').split(/,| \(/)[0].trim();
-      const when = b.finished ? longDate(b.finished) : `Book ${b.number} of ${b.year}`;
+      const when = b.current ? 'Reading now' : b.finished ? longDate(b.finished) : `Book ${b.number} of ${b.year}`;
       expect(decoded, `title of "${b.line}"`).toContain(`<em>${title}</em>`);
       expect(decoded, `author and date of "${b.line}" on the small line`).toMatch(
         new RegExp(`class="when"[^>]*>[^<]*${author.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^<]*· ${when}`));
