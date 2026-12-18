@@ -6,9 +6,6 @@ import movies from '../data/movies.json';
 import { movieStats } from '../lib/movies.js';
 
 const LETTERBOXD = 'https://letterboxd.com/ahare63/';
-const byType = new Map();
-for (const e of events) if (e.type) byType.set(e.type, (byType.get(e.type) ?? 0) + 1);
-const typeSummary = [...byType.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 const plural = (n, word) => `${word}${n === 1 ? '' : 's'}`;
 
 const m = movieStats(movies);
@@ -21,7 +18,7 @@ const day = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { 
 
   <h2>Live shows</h2>
   <p class="stats sans">
-    <strong>{events.length}</strong> {plural(events.length, 'show')}{typeSummary.map(([t, n]) => <> · <strong>{n}</strong> {t.toLowerCase()}</>)}
+    <strong>{events.length}</strong> {plural(events.length, 'show')}
   </p>
   <div class="table-scroll" tabindex="0" role="region" aria-label="All live shows">
     <table>
