@@ -281,12 +281,12 @@ describe('built site integrity', () => {
     const read = (f) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url), 'utf-8'));
     const film = recentFirst(read('movies.json').diary, (d) => Date.parse(d.watched));
     const event = recentFirst(read('live-events.json'), (e) => Date.parse(e.date));
-    const esc = (t) => t.replace(/&/g, '&amp;');
+    const decoded = html.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     if (!film && !event) return expect(html).not.toContain('>Watched<');
     expect(html).toContain('>Watched<');
     expect(html).toContain('href="/stage-screen"');
-    if (film) expect(html, `film "${film.title}"`).toContain(esc(film.title));
-    if (event) expect(html, `event "${event.name}"`).toContain(esc(event.name));
+    if (film) expect(decoded, `film "${film.title}"`).toContain(film.title);
+    if (event) expect(decoded, `event "${event.name}"`).toContain(event.name);
     if (event?.link) expect(html, 'Lately links only to the essay and its own pages, not to events').not.toContain(`href="${event.link}"`);
   });
 
