@@ -1,6 +1,6 @@
 ---
 name: add-book
-description: Add a book the owner just read to adamhare.com (books.md bullet, LibraryThing cover and description, author country, original language), confirm it with him, then commit and publish. Use when he says "add <title> by <author>" or similar.
+description: Add a book the owner just read, or one he has started (currently reading), to adamhare.com (books.md bullet, LibraryThing cover and description, author country, original language), confirm it with him, then commit and publish. Use when he says "add <title> by <author>", "I finished X", "I started X" or similar.
 ---
 
 # Add a book to adamhare.com
@@ -60,12 +60,28 @@ from the Claude app. `<tmp>` below is the session scratchpad, or a `mktemp -d` d
    give him `https://github.com/ahare63/adamhare.com/compare/main...<branch>?expand=1` to open and merge.
 6. **Report**: the book is added; the site redeploys in a couple of minutes at https://www.adamhare.com/books.
 
+## Currently reading
+
+When he says he has started a book ("I'm reading X", "add X to currently reading"), do steps 0 to 2 as above,
+show the cover and ask him to confirm the title, author and cover (no country, setting, language or pages: those
+come when he finishes it). Then:
+```sh
+npm run book:reading -- <tmp>/draft.json && npm run build && npx vitest run
+```
+(`--started YYYY-MM-DD` if he started on another day.) Commit `src/data/reading.json` as `Books: start <Title>` and
+push to `main` like any content addition. The newest-started book shows on the home page's Lately "Read" column as
+"Reading now" above the newest finished book; all of them show under "Currently Reading" on the Books page.
+When he finishes it, the normal add flow above takes it off the list (`book:add` removes it from `reading.json`, so
+stage that file too: `git add -A src/content/books.md src/data` already does). If he abandons a book,
+`npm run book:reading -- --remove "<title>"`, then commit as `Books: stop <Title>`.
+
 ## Fixing things later
 
 - Wrong cover: edit `cover` for the book's key in `src/data/library.json`, or add a LibraryThing id to
   `src/data/cover-overrides.json` pointing at an image saved under `public/images/books/covers/`.
 - Wrong or missing description: edit `blurb` in `src/data/library.json`.
 - Page count: edit `src/data/pages.json` (`{ "n": 412 }`, add `"approx": true` for a typical length).
+- Currently reading: edit `src/data/reading.json` (newest started first).
 - Finished date: edit `src/data/finished.json` (`"title|author": "2026-11-20"`, same key as pages.json).
 - Country or language: edit `src/data/author-countries.json` or `src/data/languages.json`.
 - Setting (where a book is set or what it is about): edit `src/data/book-settings.json`, keyed by the exact title.

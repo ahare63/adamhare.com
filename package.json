@@ -13,6 +13,7 @@
     "fetch:library": "node scripts/fetch-library.mjs",
     "book:lookup": "node scripts/lookup-book.mjs",
     "book:add": "node scripts/add-book.mjs",
+    "book:reading": "node scripts/reading.mjs",
     "fetch:pages": "node scripts/fetch-pages.mjs",
     "fetch:covers": "node scripts/fetch-covers.mjs",
     "test": "vitest run",

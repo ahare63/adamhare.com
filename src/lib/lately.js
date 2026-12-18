@@ -34,3 +34,11 @@ export function newestBooks(raw, finished, count = 2) {
 export function longDate(iso) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
+
+// The books for the Lately "Read" column: the newest-started book he is reading now (marked
+// `current`) and then the newest finished one; with nothing in progress, the two newest
+// finished. `reading` is src/data/reading.json, newest started first.
+export function latelyBooks(reading, finishedBooks) {
+  const current = (reading ?? []).slice(0, 1).map((r) => ({ line: r.line, current: true }));
+  return [...current, ...finishedBooks].slice(0, 2);
+}
